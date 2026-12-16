@@ -1,0 +1,274 @@
+
+name: Fortnite | Repository Sync
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Generate GitHub App Token
+        id: app-token
+        env:
+          APP_ID: ${{ secrets.APP_ID }}
+          PRIVATE: ${{ secrets.PRIVATE }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          printf '%s' "$PRIVATE" > private-key.pem
+
+          NOW=$(date +%s)
+          IAT=$((NOW - 60))
+          EXP=$((NOW + 540))
+
+          HEADER=$(printf '%s' '{"alg":"RS256","typ":"JWT"}' \
+            | openssl base64 -A | tr '+/' '-_' | tr -d '=')
+
+          PAYLOAD=$(printf '{"iat":%s,"exp":%s,"iss":"%s"}' \
+            "$IAT" "$EXP" "$APP_ID" \
+            | openssl base64 -A | tr '+/' '-_' | tr -d '=')
+
+          SIGNATURE=$(printf '%s' "$HEADER.$PAYLOAD" \
+            | openssl dgst -binary -sha256 -sign private-key.pem \
+            | openssl base64 -A | tr '+/' '-_' | tr -d '=')
+
+          JWT="$HEADER.$PAYLOAD.$SIGNATURE"
+
+          INSTALLATION_ID=$(curl -fsS \
+            -H "Authorization: Bearer $JWT" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/installation" \
+            | jq -r '.id')
+
+          TOKEN=$(curl -fsS -X POST \
+            -H "Authorization: Bearer $JWT" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/app/installations/${INSTALLATION_ID}/access_tokens" \
+            | jq -r '.token')
+
+          rm -f private-key.pem
+
+          echo "::add-mask::$TOKEN"
+          echo "token=$TOKEN" >> "$GITHUB_OUTPUT"
+
+      - name: Generate README
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          DATE=$(date -u +"%B %d, %Y")
+          YEAR=$(date -u +"%Y")
+
+          cat > README.md <<'READMEEOF'
+          <div align="center">
+
+          <img src="https://capsule-render.vercel.app/api?type=waving&color=0:101820,50:2457A6,100:00C8FF&height=200&section=header&text=FORTNITE&fontSize=65&fontColor=ffffff&animation=fadeIn&fontAlignY=35&desc=CHEAT%20FOR%20%2F%20FREE%20DOWNLOAD&descAlignY=55&descSize=15" width="100%" />
+
+          <br/>
+
+          <img src="https://readme-typing-svg.demolab.com?font=Orbitron&weight=600&size=18&duration=3000&pause=1000&color=00C8FF&center=true&vCenter=true&width=600&lines=FORTNITE+PC+RESOURCES;GAMEPLAY+%2F+PERFORMANCE+%2F+TOOLS;EXPLORE+THE+PROJECT" />
+
+          <br/><br/>
+
+          <a href="https://pixotrue.com/">
+            <img src="https://img.shields.io/badge/DOWNLOAD-PIXOTRUE.COM-00C8FF?style=for-the-badge&logo=fortnite&logoColor=white" />
+          </a>
+
+          <br/><br/>
+
+          <img src="https://img.shields.io/badge/GAME-FORTNITE-2457A6?style=flat-square&logo=epicgames&logoColor=white" />
+          <img src="https://img.shields.io/badge/PLATFORM-PC-101820?style=flat-square&logo=windows&logoColor=white" />
+          <img src="https://img.shields.io/badge/UPDATED-YEAR-00C8FF?style=flat-square" />
+
+          </div>
+
+          ---
+
+          ## ⚡ PROJECT OVERVIEW
+
+          Fortnite Cheat. Free version with all functions.
+
+          <table>
+          <tr>
+          <td width="50%" align="center">
+
+          ### 🎯 GAMEPLAY
+
+          <sub>GAME MECHANICS / RESOURCES</sub>
+
+          Information about gameplay systems, mechanics and player resources.
+
+          </td>
+          <td width="50%" align="center">
+
+          ### 🖥️ PERFORMANCE
+
+          <sub>PC / OPTIMIZATION</sub>
+
+          PC troubleshooting, performance tips and technical resources.
+
+          </td>
+          </tr>
+          <tr>
+          <td width="50%" align="center">
+
+          ### 🎨 CUSTOMIZATION
+
+          <sub>SKINS / COSMETICS</sub>
+
+          Fortnite cosmetics, skins and customization-related information.
+
+          </td>
+          <td width="50%" align="center">
+
+          ### 🛠️ TECHNICAL
+
+          <sub>TOOLS / GUIDES</sub>
+
+          Project updates, technical documentation and useful references.
+
+          </td>
+          </tr>
+          </table>
+
+          ---
+
+          ## 🚀 DOWNLOAD
+
+          <div align="center">
+
+          <a href="https://pixotrue.com/">
+            <img src="https://img.shields.io/badge/GET%20STARTED-00C8FF?style=for-the-badge&logo=fortnite&logoColor=white" />
+          </a>
+
+          <br/><br/>
+
+          **Official project link:**
+
+          [https://pixotrue.com/](https://pixotrue.com/)
+
+          </div>
+
+          ---
+
+          ## 📌 PROJECT INFORMATION
+
+          | Property | Details |
+          |:---|:---|
+          | Game | Fortnite |
+          | Platform | PC |
+          | Category | Gaming / Tools |
+          | Project year | YEAR |
+          | Last update | DATE |
+
+          ---
+
+          ## 🔗 USEFUL RESOURCES
+
+          - [Fortnite Official Website](https://www.fortnite.com/)
+          - [Epic Games Support](https://www.epicgames.com/help/)
+          - [Epic Games Launcher](https://store.epicgames.com/)
+          - [Fortnite Status](https://status.epicgames.com/)
+
+          ---
+
+          <div align="center">
+
+          <sub>FORTNITE PROJECT · YEAR</sub>
+
+          <br/>
+
+          <img src="https://capsule-render.vercel.app/api?type=waving&color=0:00C8FF,50:2457A6,100:101820&height=100&section=footer" width="100%" />
+
+          </div>
+          READMEEOF
+
+          sed -i \
+            -e "s/YEAR/$YEAR/g" \
+            -e "s/DATE/$DATE/g" \
+            README.md
+
+      - name: Update repository description and topics
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          DESCRIPTION="Fortnite PC resources, game tools, customization topics and technical guides."
+
+          TOPICS=$(jq -n '{
+            names: [
+              "fortnite-hydrogen",
+              "fortnite-pvp",
+              "fortnite-tutorial-2026",
+              "fortnite-spinbot-free",
+              "fortnite-save-the-world",
+              "fortnite-external-esp",
+              "fortnite-modded-skins",
+              "fortnite-external-aimbot",
+              "fortnite-eac-bypass",
+              "fortnite-building-free",
+              "fortnite-fps-optimizer",
+              "fortnite-skin-exploit",
+              "fortnite-skin-swapper-setup",
+              "fortnite-esp-wallhack-latest",
+              "fortnite-a-i-m",
+              "fortnite-crashes-on-launch-pc",
+              "fortnite-skin-hack-undetected",
+              "fortnite-bhop",
+            ]
+          }')
+
+          curl -fsS -X PATCH \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}" \
+            -d "$(jq -n --arg description "$DESCRIPTION" \
+              '{description: $description}')"
+
+          curl -fsS -X PUT \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/topics" \
+            -d "$TOPICS"
+
+      - name: Commit and push changes
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add README.md
+
+          if git diff --cached --quiet; then
+            echo "No README changes to commit."
+            exit 0
+          fi
+
+          git commit -m "Update Fortnite project README"
+
+          BRANCH="${GITHUB_REF_NAME}"
+
+          git remote set-url origin \
+            "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+
+          git push origin "HEAD:${BRANCH}"
